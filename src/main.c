@@ -1,4 +1,6 @@
 #include "singly_linked_list.h"
+#include <errno.h>
+#include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -77,8 +79,74 @@ void print_tracks(const Node *const playlist) {
     printf("%2zu: %s\n", i, (char *)current->data);
 }
 
-int main() {
+static bool parse_position(const char *text, size_t *position) {
+  if (!text || !*text || *text == '-')
+    return false;
+
+  char *end;
+  errno = 0;
+  unsigned long long parsed = strtoull(text, &end, 10);
+  if (errno || end == text || *end || !parsed || parsed > SIZE_MAX)
+    return false;
+
+  *position = (size_t)(parsed - 1);
+  return true;
+}
+
+static void search_tracks(const Node *playlist, const char *query) {
+  bool found = false;
+  size_t position = 1;
+  for (auto current = playlist; current; current = current->next, ++position) {
+    if (strstr((const char *)current->data, query)) {
+      printf("%2zu: %s\n", position, (const char *)current->data);
+      found = true;
+    }
+  }
+  if (!found)
+    printf("No tracks found matching \"%s\".\n", query);
+}
+
+static void print_usage(const char *program) {
+  fprintf(stderr,
+          "Usage: %s [--move FROM TO | --search TEXT]\n"
+          "Positions are 1-based. Search matches track titles/artists "
+          "case-sensitively.\n",
+          program);
+}
+
+int main(int argc, char **argv) {
+  if (argc != 1 &&
+      !(argc == 4 && strcmp(argv[1], "--move") == 0) &&
+      !(argc == 3 && strcmp(argv[1], "--search") == 0)) {
+    print_usage(argv[0]);
+    return EXIT_FAILURE;
+  }
+
+  size_t from, to;
+  if (argc == 4 &&
+      (!parse_position(argv[2], &from) || !parse_position(argv[3], &to))) {
+    print_usage(argv[0]);
+    return EXIT_FAILURE;
+  }
+
   load_file(PLAYLIST_IN_PATH, &playlist);
+
+  if (argc == 3) {
+    search_tracks(playlist, argv[2]);
+    return EXIT_SUCCESS;
+  }
+
+  if (argc == 4) {
+    if (!move_song(&playlist, from, to)) {
+      fprintf(stderr, "Cannot move a track: positions must be within the playlist.\n");
+      return EXIT_FAILURE;
+    }
+    puts("Updated playlist:");
+    print_tracks(playlist);
+    save_file(PLAYLIST_OUT_PATH, playlist);
+    return EXIT_SUCCESS;
+  }
+
   puts("Loaded tracks:");
   print_tracks(playlist);
 

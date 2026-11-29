@@ -58,7 +58,29 @@ Node *node_at(Node *head, size_t n) {
   }
   return current;
 }
-// Node *node_idx(Node *head, size_t n);
+
+bool move_song(Node **head, size_t from, size_t to) {
+  if (!head || !node_at(*head, from) || !node_at(*head, to))
+    return false;
+
+  if (from == to)
+    return true;
+
+  Node **song_link = head;
+  for (size_t i = 0; i < from; ++i)
+    song_link = &(*song_link)->next;
+
+  Node *song = *song_link;
+  *song_link = song->next;
+
+  Node **destination_link = head;
+  for (size_t i = 0; i < to; ++i)
+    destination_link = &(*destination_link)->next;
+
+  song->next = *destination_link;
+  *destination_link = song;
+  return true;
+}
 
 void *delete_at(Node **head, size_t n) {
   auto current = *head;
