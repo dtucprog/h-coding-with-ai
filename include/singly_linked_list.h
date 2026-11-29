@@ -1,4 +1,5 @@
 #pragma once
+#include <stdbool.h>
 #include <stddef.h>
 
 /**
@@ -28,6 +29,12 @@ size_t list_len(Node *head);
  * @return node at the index `n`
  */
 Node *node_at(Node *head, size_t n);
+
+/**
+ * Moves the song at 0-indexed position `from` to 0-indexed position `to`.
+ * @return `true` when the move succeeds; `false` if either position is invalid.
+ */
+bool move_song(Node **head, size_t from, size_t to);
 
 /**
  * Deletes and deallocates node at index `n`.
